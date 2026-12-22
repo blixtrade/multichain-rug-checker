@@ -1,0 +1,54 @@
+{
+  "name": "multichain-rug-checker",
+  "version": "1.0.0",
+  "description": "Universal all-chains rug pull & honeypot scanner: Ethereum, BNB/BSC, Base, Arbitrum, Optimism, Polygon, Avalanche, Robinhood Chain, Solana, Sui & TON in one zero-dependency CLI and Node library.",
+  "type": "module",
+  "bin": {
+    "multichain-rug-checker": "bin/rug-scan.js",
+    "rug-scan": "bin/rug-scan.js"
+  },
+  "scripts": {
+    "start": "node bin/rug-scan.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "multichain",
+    "rug-checker",
+    "honeypot",
+    "ethereum",
+    "bnb",
+    "bsc",
+    "base",
+    "arbitrum",
+    "robinhood-chain",
+    "solana",
+    "sui",
+    "ton",
+    "memecoin",
+    "token-scanner"
+  ],
+  "homepage": "https://blixvip.com/rug-pull-scanner",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blixtrade/multichain-rug-checker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/blixtrade/multichain-rug-checker/issues"
+  },
+  "license": "MIT",
+  "files": [
+    "bin",
+    "lib",
+    "index.js",
+    "index.d.ts"
+  ],
+  "main": "./index.js",
+  "exports": {
+    "types": "./index.d.ts",
+    "import": "./index.js"
+  },
+  "types": "./index.d.ts"
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290">
+  <rect width="820" height="290" rx="12" fill="#0d1117" stroke="#262c36" stroke-width="1"/>
+  <rect width="820" height="38" rx="12" fill="#161b22"/>
+  <rect y="26" width="820" height="12" fill="#161b22"/>
+  <circle cx="22" cy="19" r="6" fill="#ff5f56"/>
+  <circle cx="42" cy="19" r="6" fill="#ffbd2e"/>
+  <circle cx="62" cy="19" r="6" fill="#27c93f"/>
+  <text x="410" y="23" text-anchor="middle" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" font-weight="600">multichain-rug-checker — 15+ Chains</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
+    <text x="24" y="66" fill="#58a6ff">$ <tspan fill="#f0f6fc">rug-scan 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82 --chain bnb</tspan></text>
+  <text x="24" y="92" fill="#58a6ff" font-weight="400">Supports: ETH · BNB · Base · Arbitrum · Optimism · Polygon · Avalanche</text>
+  <text x="24" y="113" fill="#58a6ff" font-weight="400">          Linea · Blast · Sonic · Berachain · Robinhood · Solana · Sui · TON</text>
+  <text x="24" y="134" fill="#e5e7eb" font-weight="400"></text>
+  <text x="24" y="155" fill="#f0f6fc" font-weight="700">PancakeSwap Token (Cake)  0x0e09fabb...ce82  [BNB Smart Chain]</text>
+  <text x="24" y="176" fill="#3fb950" font-weight="400">Risk score 8/100  LOW RISK   ·   0.0% buy / 0.0% sell   ·   Verified open-source</text>
+  </g>
+</svg>
