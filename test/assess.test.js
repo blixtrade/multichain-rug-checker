@@ -26,6 +26,13 @@ test("resolveChain maps names, aliases, and numeric chain IDs", () => {
   assert.equal(resolveChain("unichain").id, 130);
   assert.equal(resolveChain("uni").id, 130);
   assert.equal(resolveChain("130").key, "unichain");
+  assert.equal(resolveChain("monad").id, 143);
+  assert.equal(resolveChain("mon").id, 143);
+  assert.equal(resolveChain("143").key, "monad");
+  assert.equal(resolveChain("hyperevm").id, 999);
+  assert.equal(resolveChain("hype").id, 999);
+  assert.equal(resolveChain("hyper").id, 999);
+  assert.equal(resolveChain("999").key, "hyperevm");
   assert.equal(resolveChain("rh").id, 4663);
   assert.equal(resolveChain("rh-testnet").id, 46630);
   assert.equal(resolveChain("sol").type, "solana");
