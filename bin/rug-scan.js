@@ -121,7 +121,9 @@ export function buildMcpTools({ gatherData = gather } = {}) {
 
 async function readStdinLines(stdinStream = process.stdin) {
   const chunks = [];
-  for await (const chunk of stdinStream) chunks.push(chunk);
+  for await (const chunk of stdinStream) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk);
+  }
   return Buffer.concat(chunks)
     .toString("utf8")
     .split(/\r?\n/)
