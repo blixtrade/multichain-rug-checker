@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.blixtrade/multichain-rug-checker",
+  "title": "Multi-Chain Rug Checker MCP Server (16 Chains)",
+  "description": "Zero-API-key rug pull & honeypot scanner MCP server across 16 chains: Ethereum, BNB, Base, Arbitrum, Optimism, Polygon, Avalanche, Robinhood Chain, Solana, Sui & TON.",
+  "version": "1.1.0",
+  "websiteUrl": "https://blixtrade.github.io/",
+  "repository": {
+    "url": "https://github.com/blixtrade/multichain-rug-checker",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "multichain-rug-checker",
+      "version": "1.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
