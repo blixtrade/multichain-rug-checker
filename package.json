@@ -1,7 +1,7 @@
 {
   "name": "multichain-rug-checker",
-  "version": "1.0.0",
-  "description": "Universal all-chains rug pull & honeypot scanner: Ethereum, BNB/BSC, Base, Arbitrum, Optimism, Polygon, Avalanche, Robinhood Chain, Solana, Sui & TON in one zero-dependency CLI and Node library.",
+  "version": "1.1.0",
+  "description": "Universal 16-chain rug pull & honeypot scanner + zero-key MCP server for Claude/Cursor: Ethereum, BNB, Base, Arbitrum, Optimism, Polygon, Avalanche, Robinhood Chain, Solana, Sui & TON. Zero dependencies.",
   "type": "module",
   "bin": {
     "multichain-rug-checker": "bin/rug-scan.js",
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node bin/rug-scan.js",
+    "mcp": "node bin/rug-scan.js --mcp",
     "test": "node --test"
   },
   "engines": {
@@ -18,6 +19,11 @@
     "multichain",
     "rug-checker",
     "honeypot",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "cursor",
     "ethereum",
     "bnb",
     "bsc",
@@ -28,7 +34,8 @@
     "sui",
     "ton",
     "memecoin",
-    "token-scanner"
+    "token-scanner",
+    "security-audit"
   ],
   "homepage": "https://blixvip.com/rug-pull-scanner",
   "repository": {

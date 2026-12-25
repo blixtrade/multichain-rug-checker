@@ -1,23 +1,99 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as mod from "../index.js";
+import { run } from "../bin/rug-scan.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const bin = join(root, "bin/rug-scan.js");
 
+const ADDR_A = "0x6982508145454Ce325dDbE47a25d4ec3d2311933";
+const ADDR_B = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+
+function fakeGather(address, { chain } = {}) {
+  const highRisk = address.toLowerCase() === ADDR_B.toLowerCase();
+  return {
+    chain: chain || "ethereum",
+    chainName: "Ethereum",
+    chainType: "evm",
+    address: address.toLowerCase(),
+    goplus: {
+      token_name: highRisk ? "RugCoin" : "SafeCoin",
+      token_symbol: highRisk ? "RUG" : "SAFE",
+      is_open_source: "1",
+      is_honeypot: highRisk ? "1" : "0",
+    },
+    honeypot: null,
+    pair: { dexId: "uniswap", priceUsd: "0.01", liquidity: { usd: 90000 }, fdv: 180000 },
+    onChain: null,
+    unavailable: [],
+  };
+}
+
 test("public exports are defined", () => {
-  for (const name of ["CHAINS", "resolveChain", "detectAddressFormat", "detectChain", "gather", "assess", "check"]) {
+  for (const name of [
+    "CHAINS", "resolveChain", "detectAddressFormat", "detectChain", "gather", "assess", "check",
+    "isEvmAddress", "analyzeBytecode", "identifyLocker", "readBatchFile", "mapConcurrent",
+    "toCsv", "toMarkdown", "toHtml", "buildWebhookPayload", "sendWebhook", "createMcpHandler", "startMcpServer",
+  ]) {
     assert.ok(name in mod, `missing export ${name}`);
   }
 });
 
 test("CLI --version, --help, and --list-chains work offline", () => {
   assert.match(execFileSync(process.execPath, [bin, "--version"], { encoding: "utf8" }).trim(), /^\d+\.\d+\.\d+$/);
+  const help = execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8" });
+  for (const flag of ["--batch-file", "--md", "--html", "--webhook", "--mcp", "--concurrency"]) {
+    assert.ok(help.includes(flag), `missing ${flag} in --help`);
+  }
   const chainsOut = execFileSync(process.execPath, [bin, "--list-chains"], { encoding: "utf8" });
   for (const ch of ["ethereum", "bsc", "base", "arbitrum", "robinhood", "solana", "sui", "ton"]) {
     assert.ok(chainsOut.includes(ch), `missing ${ch} in --list-chains`);
   }
+});
+
+test("CLI --batch-file, --md, --html, --webhook, and --fail-on work offline", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "mc-rug-"));
+  const listFile = join(dir, "tokens.txt");
+  writeFileSync(listFile, `# watchlist\n${ADDR_A}\n${ADDR_B} # risky\n`, "utf8");
+  try {
+    let exitCode = 0;
+    let htmlWritten = null;
+    let webhookSent = null;
+    const lines = [];
+
+    await run(["--batch-file", listFile, "--md", "--html", "out.html", "--webhook", "https://discord.com/api/webhooks/1/2", "--fail-on", "60"], {
+      gatherData: fakeGather,
+      log: (s) => lines.push(s),
+      setExitCode: (c) => { exitCode = c; },
+      writeFile: (p, content) => { htmlWritten = { p, content }; },
+      webhookSender: async (url, flagged) => { webhookSent = { url, count: flagged.length }; },
+    });
+
+    assert.equal(exitCode, 2);
+    assert.ok(lines.join("\n").includes("Multi-Chain Token Security Audit"));
+    assert.equal(htmlWritten.p, "out.html");
+    assert.ok(htmlWritten.content.includes("RugCoin"));
+    assert.equal(webhookSent.count, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI --mcp invokes startMcpServer with 3 tools", async () => {
+  let started = null;
+  await run(["--mcp"], {
+    mcpStarter: (opts) => { started = opts; },
+  });
+  assert.equal(started.serverInfo.name, "multichain-rug-checker");
+  assert.equal(started.tools.length, 3);
+});
+
+test("CLI validates --concurrency and --fail-on before scanning", async () => {
+  await assert.rejects(run([ADDR_A, "--concurrency", "99"], { gatherData: fakeGather }), /Invalid --concurrency/);
+  await assert.rejects(run([ADDR_A, "--fail-on", "200"], { gatherData: fakeGather }), /Invalid --fail-on/);
 });

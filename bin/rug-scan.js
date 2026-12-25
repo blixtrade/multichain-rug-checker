@@ -1,97 +1,227 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
-import { age, c, footer, main, parseArgs, price, toCsv, usd } from "../lib/core.js";
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { age, c, footer, main, mapConcurrent, parseArgs, price, readBatchFile, toCsv, usd } from "../lib/core.js";
+import { sendWebhook, toHtml, toMarkdown } from "../lib/format.js";
+import { startMcpServer } from "../lib/mcp.js";
 import { CHAINS } from "../lib/chains.js";
 import { assess, gather } from "../lib/assess.js";
 
-const HELP = `multichain-rug-checker: universal all-chains rug pull & honeypot scanner
+const HELP = `multichain-rug-checker: universal 16-chain rug pull & honeypot scanner + MCP server
 
 Usage:
   rug-scan <address> [<address> ...] [--chain <name>] [options]
+  rug-scan --batch-file tokens.txt [options]
+  rug-scan --mcp
 
 Options:
-  --chain <name>  Chain name/alias/ID (auto-detected if omitted)
-  --list-chains   List all supported chains and aliases
-  --rpc <url>     Custom RPC URL override (EVM / Robinhood)
-  --json          Structured JSON output
-  --csv           RFC 4180 CSV summary table
-  --fail-on <n>   Exit code 2 if any token scores >= n (default 60)
-  --version, -v   Show package version
-  --help, -h      Show this help
+  --chain <name>       Chain name/alias/ID (auto-detected if omitted)
+  --batch-file <path>  Read addresses from a file (one per line, '#' comments ignored)
+  --concurrency <n>    Parallel scans for batch mode (1-10, default 3)
+  --list-chains        List all 16 supported chains and aliases
+  --rpc <url>          Custom RPC URL override (EVM / Robinhood)
+  --json               Structured JSON output
+  --csv                RFC 4180 CSV summary table
+  --md                 GitHub/Discord-ready Markdown audit report
+  --html <path>        Write a standalone dark HTML audit report ('-' for stdout)
+  --webhook <url>      POST alert to Discord or JSON webhook when score >= --fail-on
+  --fail-on <n>        Exit code 2 if any token scores >= n (default 60)
+  --mcp                Start zero-key MCP stdio server for Claude / Cursor / Windsurf
+  --version, -v        Show package version
+  --help, -h           Show this help
 
 Examples:
   rug-scan 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82 --chain bnb
-  rug-scan 0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02 --chain rh-testnet
-  rug-scan 0x2::sui::SUI
-  rug-scan EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs
+  rug-scan 0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02 --chain rh-testnet --html audit.html
+  rug-scan --batch-file watchlist.txt --md --fail-on 50
+  rug-scan --mcp
 `;
 
 const ICON = { danger: c.red("✖"), warn: c.yellow("▲"), ok: c.green("✔") };
 
-main(async () => {
-  const args = parseArgs(process.argv.slice(2), { booleans: ["list-chains", "json", "csv", "help", "version"] });
+function formatRecord(data, result) {
+  const name = data.goplus?.token_name || data.honeypot?.token?.name || data.report?.tokenMeta?.name
+    || data.jetton?.metadata?.name || data.explorerToken?.name || data.onChain?.name || data.pair?.baseToken?.name || "Unknown token";
+  const symbol = data.goplus?.token_symbol || data.honeypot?.token?.symbol || data.report?.tokenMeta?.symbol
+    || data.jetton?.metadata?.symbol || data.explorerToken?.symbol || data.onChain?.symbol || data.pair?.baseToken?.symbol || "?";
+  const holders = data.goplus?.holder_count ?? data.honeypot?.token?.totalHolders ?? data.explorerToken?.holders_count ?? null;
+
+  return {
+    chain: data.chain,
+    chainName: data.chainName,
+    address: data.address,
+    name,
+    symbol,
+    ...result,
+    holders: holders != null ? Number(holders) : null,
+    proxyType: data.onChain?.proxyType || null,
+    unavailable: data.unavailable,
+    market: data.pair ? {
+      dex: data.pair.dexId,
+      priceUsd: Number(data.pair.priceUsd),
+      liquidityUsd: data.pair.liquidity?.usd ?? null,
+      marketCap: data.pair.marketCap ?? data.pair.fdv ?? null,
+      url: data.pair.url,
+    } : null,
+  };
+}
+
+/** Build MCP tool definitions for Claude Desktop, Cursor, and Windsurf. */
+export function buildMcpTools({ gatherData = gather } = {}) {
+  return [
+    {
+      name: "check_token",
+      description: "Scan any token across 16 blockchains (Ethereum, BNB, Base, Arbitrum, Optimism, Polygon, Avalanche, Linea, Blast, Sonic, Berachain, Robinhood Chain, Solana, Sui, TON) for rug pulls, honeypots, taxes, proxy upgrades, and liquidity risks. Zero API keys required.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          address: { type: "string", description: "Token contract address or mint (EVM 0x..., Solana base58, Sui 0x...::mod::Type, TON EQ...)." },
+          chain: { type: "string", description: "Optional chain name/alias/ID (e.g. eth, bnb, base, arb, rh, sol, sui, ton). Auto-detected if omitted." },
+        },
+        required: ["address"],
+      },
+      handler: async ({ address, chain }) => {
+        const data = await gatherData(address, { chain });
+        return formatRecord(data, assess(data));
+      },
+    },
+    {
+      name: "batch_check_tokens",
+      description: "Scan up to 10 tokens in parallel and return a sorted risk summary (highest risk first).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          addresses: { type: "array", items: { type: "string" }, description: "Up to 10 token addresses to scan." },
+          chain: { type: "string", description: "Optional chain override for all addresses." },
+        },
+        required: ["addresses"],
+      },
+      handler: async ({ addresses, chain }) => {
+        if (!Array.isArray(addresses) || !addresses.length) throw new Error("addresses must be a non-empty array.");
+        const slice = addresses.slice(0, 10);
+        const rows = await mapConcurrent(slice, 3, async (addr) => {
+          const data = await gatherData(addr, { chain });
+          return formatRecord(data, assess(data));
+        });
+        rows.sort((a, b) => b.score - a.score);
+        return rows;
+      },
+    },
+    {
+      name: "list_chains",
+      description: "List all 16 supported blockchains, aliases, and chain IDs.",
+      inputSchema: { type: "object", properties: {} },
+      handler: async () => Object.values(CHAINS).map(({ key, aliases, type, id, name }) => ({ key, aliases, type, id, name })),
+    },
+  ];
+}
+
+/** Run the CLI. Dependencies are injectable so output formats can be tested offline. */
+export async function run(argv, {
+  gatherData = gather,
+  log = console.log,
+  exit = process.exit,
+  setExitCode = (code) => { process.exitCode = code; },
+  writeFile = writeFileSync,
+  webhookSender = sendWebhook,
+  mcpStarter = startMcpServer,
+} = {}) {
+  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "mcp", "help", "version"] });
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+
   if (args.version) {
-    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-    console.log(pkg.version);
-    return;
+    log(pkg.version);
+    return [];
+  }
+  if (args.mcp) {
+    mcpStarter({
+      serverInfo: { name: "multichain-rug-checker", version: pkg.version },
+      tools: buildMcpTools({ gatherData }),
+    });
+    return [];
   }
   if (args["list-chains"]) {
     for (const ch of Object.values(CHAINS)) {
-      console.log(`${ch.key.padEnd(20)} ${String(ch.id ?? ch.type).padEnd(8)} ${ch.name}  (${ch.aliases.join(", ") || "-"})`);
+      log(`${ch.key.padEnd(20)} ${String(ch.id ?? ch.type).padEnd(8)} ${ch.name}  (${ch.aliases.join(", ") || "-"})`);
     }
-    return;
+    return [];
   }
-  if (args.help || !args._.length) {
-    console.log(HELP);
-    process.exit(args.help ? 0 : 1);
+  if (args.help) {
+    log(HELP);
+    exit(0);
+    return [];
   }
+
+  const batchPath = args["batch-file"];
+  if (batchPath !== undefined && (typeof batchPath !== "string" || !batchPath)) {
+    throw new Error("Option --batch-file requires a <path>.");
+  }
+  const addresses = [...args._, ...(batchPath === undefined ? [] : readBatchFile(batchPath))];
+  if (!addresses.length) {
+    log(HELP);
+    exit(1);
+    return [];
+  }
+
   const failOn = args["fail-on"] !== undefined ? Number(args["fail-on"]) : 60;
   if (!Number.isFinite(failOn) || failOn < 0 || failOn > 100) {
     throw new Error(`Invalid --fail-on value "${args["fail-on"]}". Expected 0-100.`);
   }
-
-  const results = [];
-  for (const addr of args._) {
-    const data = await gather(addr, { chain: args.chain, rpcUrl: args.rpc });
-    const result = assess(data);
-    const name = data.goplus?.token_name || data.honeypot?.token?.name || data.report?.tokenMeta?.name
-      || data.jetton?.metadata?.name || data.explorerToken?.name || data.onChain?.name || data.pair?.baseToken?.name || "Unknown token";
-    const symbol = data.goplus?.token_symbol || data.honeypot?.token?.symbol || data.report?.tokenMeta?.symbol
-      || data.jetton?.metadata?.symbol || data.explorerToken?.symbol || data.onChain?.symbol || data.pair?.baseToken?.symbol || "?";
-
-    results.push({
-      chain: data.chain,
-      chainName: data.chainName,
-      address: data.address,
-      name,
-      symbol,
-      ...result,
-      unavailable: data.unavailable,
-      market: data.pair ? {
-        dex: data.pair.dexId,
-        priceUsd: Number(data.pair.priceUsd),
-        liquidityUsd: data.pair.liquidity?.usd ?? null,
-        marketCap: data.pair.marketCap ?? data.pair.fdv ?? null,
-        url: data.pair.url,
-      } : null,
-    });
-    if (args.json || args.csv) continue;
-
-    const colour = result.score >= 60 ? c.red : result.score >= 25 ? c.yellow : c.green;
-    console.log(`\n${c.bold(`${name} (${symbol})`)}  ${c.dim(data.address)}  ${c.cyan(`[${data.chainName}]`)}`);
-    if (data.pair) {
-      console.log(c.dim(`${price(data.pair.priceUsd)}  ·  mcap ${usd(data.pair.marketCap ?? data.pair.fdv)}  ·  liquidity ${usd(data.pair.liquidity?.usd)}  ·  age ${data.pair.pairCreatedAt ? age(Date.now() - data.pair.pairCreatedAt) : "-"}`));
-    }
-    console.log(`\nRisk score ${colour(c.bold(`${result.score}/100`))}  ${colour(result.verdict)}\n`);
-    for (const f of result.findings) {
-      console.log(`  ${ICON[f.level]} ${f.level === "ok" ? f.title : c.bold(f.title)}\n    ${c.dim(f.detail)}`);
-    }
-    if (data.unavailable.length) console.log(c.yellow(`\n  Not checked: ${data.unavailable.join(", ")} unavailable.`));
+  const concurrency = args.concurrency !== undefined ? Number(args.concurrency) : 3;
+  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10) {
+    throw new Error(`Invalid --concurrency value "${args.concurrency}". Expected integer 1-10.`);
   }
 
-  if (args.json) console.log(JSON.stringify(results.length === 1 ? results[0] : results, null, 2));
-  else if (args.csv) console.log(toCsv(results));
-  else footer("/rug-pull-scanner", "Full multi-chain safety terminal");
+  const results = await mapConcurrent(addresses, concurrency, async (addr) => {
+    const data = await gatherData(addr, { chain: args.chain, rpcUrl: args.rpc });
+    const result = assess(data);
+    return { data, record: formatRecord(data, result) };
+  });
+  const records = results.map((x) => x.record);
 
-  if (results.some((r) => r.score >= failOn)) process.exitCode = 2;
-});
+  if (args.html) {
+    const html = toHtml(records, { title: "Multi-Chain Token Security Report" });
+    if (args.html === true || args.html === "-") {
+      log(html);
+    } else {
+      writeFile(args.html, html, "utf8");
+      if (!args.json && !args.csv && !args.md) log(c.green(`Saved HTML report to ${args.html}`));
+    }
+  }
+
+  if (args.json) {
+    log(JSON.stringify(records.length === 1 ? records[0] : records, null, 2));
+  } else if (args.csv) {
+    log(toCsv(records));
+  } else if (args.md) {
+    log(toMarkdown(records, { title: "Multi-Chain Token Security Audit" }));
+  } else if (args.html !== true && args.html !== "-") {
+    for (const { data, record } of results) {
+      const colour = record.score >= 60 ? c.red : record.score >= 25 ? c.yellow : c.green;
+      log(`\n${c.bold(`${record.name} (${record.symbol})`)}  ${c.dim(record.address)}  ${c.cyan(`[${record.chainName}]`)}`);
+      if (data.pair) {
+        log(c.dim(`${price(data.pair.priceUsd)}  ·  mcap ${usd(data.pair.marketCap ?? data.pair.fdv)}  ·  liquidity ${usd(data.pair.liquidity?.usd)}  ·  age ${data.pair.pairCreatedAt ? age(Date.now() - data.pair.pairCreatedAt) : "-"}`));
+      }
+      log(`\nRisk score ${colour(c.bold(`${record.score}/100`))}  ${colour(record.verdict)}\n`);
+      for (const f of record.findings) {
+        log(`  ${ICON[f.level]} ${f.level === "ok" ? f.title : c.bold(f.title)}\n    ${c.dim(f.detail)}`);
+      }
+      if (record.unavailable.length) log(c.yellow(`\n  Not checked: ${record.unavailable.join(", ")} unavailable.`));
+    }
+    log(c.dim("\nA low score is not a guarantee. Always verify contract logic before trading."));
+    footer("/rug-pull-scanner", "Full multi-chain safety terminal");
+  }
+
+  const flagged = records.filter((r) => r.score >= failOn);
+  if (args.webhook && flagged.length) {
+    if (typeof args.webhook !== "string") throw new Error("Option --webhook requires a URL.");
+    await webhookSender(args.webhook, flagged);
+  }
+  if (flagged.length) setExitCode(2);
+  return records;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main(() => run(process.argv.slice(2)));
+}
