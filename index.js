@@ -1,7 +1,7 @@
 export { CHAINS, resolveChain, detectAddressFormat } from "./lib/chains.js";
 export { detectChain, gather, assess } from "./lib/assess.js";
 export { isEvmAddress, analyzeBytecode, identifyLocker, readBatchFile, mapConcurrent, toCsv, usd, price, age } from "./lib/core.js";
-export { toMarkdown, toHtml, buildWebhookPayload, sendWebhook, escapeHtml } from "./lib/format.js";
+export { toMarkdown, toHtml, toSarif, buildWebhookPayload, sendWebhook, escapeHtml } from "./lib/format.js";
 export { createMcpHandler, startMcpServer, MCP_PROTOCOL_VERSION } from "./lib/mcp.js";
 import { gather, assess } from "./lib/assess.js";
 

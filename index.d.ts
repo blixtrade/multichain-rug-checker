@@ -53,6 +53,7 @@ export declare function mapConcurrent<T, R>(items: T[], concurrency: number, fn:
 export declare function toCsv(results: Array<Record<string, any>>): string;
 export declare function toMarkdown(results: Record<string, any> | Array<Record<string, any>>, opts?: { title?: string }): string;
 export declare function toHtml(results: Record<string, any> | Array<Record<string, any>>, opts?: { title?: string; generatedAt?: string }): string;
+export declare function toSarif(results: Record<string, any> | Array<Record<string, any>>, opts?: { toolVersion?: string }): Record<string, any>;
 export declare function buildWebhookPayload(url: string, results: Record<string, any> | Array<Record<string, any>>): Record<string, any>;
 export declare function sendWebhook(url: string, results: Record<string, any> | Array<Record<string, any>>, opts?: { timeout?: number }): Promise<{ ok: boolean; status: number }>;
 export declare function createMcpHandler(opts: { serverInfo: { name: string; version: string }; tools: Array<{ name: string; description: string; inputSchema: Record<string, any>; handler: (args: Record<string, any>) => Promise<any> }> }): (msg: Record<string, any>) => Promise<Record<string, any> | null>;

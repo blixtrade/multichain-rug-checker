@@ -36,7 +36,7 @@
 | 🌐 **16 Blockchains** | **Ethereum, BNB/BSC, Base, Arbitrum, Optimism, Polygon, Avalanche, Linea, Blast, Sonic, Berachain, Robinhood Chain (Mainnet & Testnet), Solana, Sui & TON** — auto-detected from address format or DexScreener |
 | 🤖 **Native MCP Server** | Built-in zero-key `--mcp` server for **Claude Desktop, Cursor, Windsurf & Claude Code** (`check_token`, `batch_check_tokens`, `list_chains`) |
 | 🔬 **Deep On-Chain Security** | Multi-RPC failover, EVM bytecode opcode walker (`SELFDESTRUCT`, `DELEGATECALL`, `CREATE2`), **EIP-1967 / Beacon / EIP-1822 UUPS / EIP-1167** proxy slots, named LP lockers (**PinkLock, UNCX, TeamFinance, Clanker, Burn**), Token-2022 transfer-fee & permanent-delegate traps |
-| 📊 **Shareable Reports & CI** | Standalone dark `--html audit.html` reports, `--md` Markdown, `--csv`, `--json`, `--batch-file` parallel scans, Discord `--webhook` alerts & `--fail-on <score>` exit gating |
+| 📊 **Shareable Reports & CI** | Standalone dark `--html audit.html` reports, `--md` Markdown, `--sarif` SARIF 2.1.0 for GitHub Code Scanning, `--csv`, `--json`, `--batch-file` parallel scans, Discord `--webhook` alerts & `--fail-on <score>` exit gating |
 | ⚡ **Zero Friction** | **Zero API keys · Zero runtime dependencies · Node.js 22+ · MIT Licensed** |
 
 ---
