@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { age, c, footer, main, mapConcurrent, parseArgs, price, readBatchFile, toCsv, usd } from "../lib/core.js";
-import { sendWebhook, toHtml, toMarkdown } from "../lib/format.js";
+import { sendWebhook, toHtml, toMarkdown, toSarif } from "../lib/format.js";
 import { startMcpServer } from "../lib/mcp.js";
 import { CHAINS } from "../lib/chains.js";
 import { assess, gather } from "../lib/assess.js";
@@ -24,6 +24,7 @@ Options:
   --json               Structured JSON output
   --csv                RFC 4180 CSV summary table
   --md                 GitHub/Discord-ready Markdown audit report
+  --sarif              SARIF 2.1.0 JSON for GitHub Code Scanning
   --html <path>        Write a standalone dark HTML audit report ('-' for stdout)
   --webhook <url>      POST alert to Discord or JSON webhook when score >= --fail-on
   --fail-on <n>        Exit code 2 if any token scores >= n (default 60)
@@ -127,7 +128,7 @@ export async function run(argv, {
   webhookSender = sendWebhook,
   mcpStarter = startMcpServer,
 } = {}) {
-  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "mcp", "help", "version"] });
+  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "sarif", "mcp", "help", "version"] });
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
   if (args.version) {
@@ -186,7 +187,7 @@ export async function run(argv, {
       log(html);
     } else {
       writeFile(args.html, html, "utf8");
-      if (!args.json && !args.csv && !args.md) log(c.green(`Saved HTML report to ${args.html}`));
+      if (!args.json && !args.csv && !args.md && !args.sarif) log(c.green(`Saved HTML report to ${args.html}`));
     }
   }
 
@@ -196,6 +197,8 @@ export async function run(argv, {
     log(toCsv(records));
   } else if (args.md) {
     log(toMarkdown(records, { title: "Multi-Chain Token Security Audit" }));
+  } else if (args.sarif) {
+    log(JSON.stringify(toSarif(records, { toolVersion: pkg.version }), null, 2));
   } else if (args.html !== true && args.html !== "-") {
     for (const { data, record } of results) {
       const colour = record.score >= 60 ? c.red : record.score >= 25 ? c.yellow : c.green;

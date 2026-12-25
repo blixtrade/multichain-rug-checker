@@ -38,7 +38,7 @@ test("public exports are defined", () => {
   for (const name of [
     "CHAINS", "resolveChain", "detectAddressFormat", "detectChain", "gather", "assess", "check",
     "isEvmAddress", "analyzeBytecode", "identifyLocker", "readBatchFile", "mapConcurrent",
-    "toCsv", "toMarkdown", "toHtml", "buildWebhookPayload", "sendWebhook", "createMcpHandler", "startMcpServer",
+    "toCsv", "toMarkdown", "toHtml", "toSarif", "buildWebhookPayload", "sendWebhook", "createMcpHandler", "startMcpServer",
   ]) {
     assert.ok(name in mod, `missing export ${name}`);
   }
@@ -47,7 +47,7 @@ test("public exports are defined", () => {
 test("CLI --version, --help, and --list-chains work offline", () => {
   assert.match(execFileSync(process.execPath, [bin, "--version"], { encoding: "utf8" }).trim(), /^\d+\.\d+\.\d+$/);
   const help = execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8" });
-  for (const flag of ["--batch-file", "--md", "--html", "--webhook", "--mcp", "--concurrency"]) {
+  for (const flag of ["--batch-file", "--md", "--sarif", "--html", "--webhook", "--mcp", "--concurrency"]) {
     assert.ok(help.includes(flag), `missing ${flag} in --help`);
   }
   const chainsOut = execFileSync(process.execPath, [bin, "--list-chains"], { encoding: "utf8" });

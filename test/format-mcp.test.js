@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildWebhookPayload, escapeHtml, sendWebhook, toHtml, toMarkdown } from "../lib/format.js";
+import { buildWebhookPayload, escapeHtml, sendWebhook, toHtml, toMarkdown, toSarif } from "../lib/format.js";
 import { createMcpHandler, MCP_PROTOCOL_VERSION } from "../lib/mcp.js";
-import { buildMcpTools } from "../bin/rug-scan.js";
+import { buildMcpTools, run } from "../bin/rug-scan.js";
 
 const SAMPLE_RECORD = {
   chain: "base",
@@ -138,4 +138,62 @@ test("MCP server handler implements initialize, ping, tools/list, and tools/call
 
   const unknown = await handler({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "missing_tool" } });
   assert.equal(unknown.error.code, -32602);
+});
+
+test("toSarif produces a SARIF 2.1.0 log with mapped levels and deduped rules", () => {
+  const record = {
+    ...SAMPLE_RECORD,
+    findings: [
+      { level: "danger", points: 45, title: "Extreme sell tax (25.0%)", detail: "Heavy exit tax." },
+      { level: "warn", points: 10, title: "Low liquidity", detail: "Thin pool." },
+      { level: "ok", points: 0, title: "Verified source code", detail: "Open source." },
+    ],
+  };
+  // Same finding title on a second token reuses the rule instead of duplicating it.
+  const sarif = toSarif([record, { ...record, address: "0x2222222222222222222222222222222222222222" }], { toolVersion: "1.1.0" });
+
+  assert.equal(sarif.version, "2.1.0");
+  assert.ok(sarif.$schema.includes("sarif-2.1.0"));
+  const run0 = sarif.runs[0];
+  assert.equal(run0.tool.driver.name, "multichain-rug-checker");
+  assert.equal(run0.tool.driver.version, "1.1.0");
+  assert.equal(run0.tool.driver.rules.length, 3);
+  assert.equal(run0.results.length, 6);
+  assert.deepEqual(run0.results.slice(0, 3).map((r) => r.level), ["error", "warning", "note"]);
+  assert.equal(run0.results[0].ruleId, "extreme-sell-tax-25-0");
+  assert.ok(run0.results[0].message.text.includes("Heavy exit tax."));
+  assert.equal(
+    run0.results[0].locations[0].physicalLocation.artifactLocation.uri,
+    "base/0x1111111111111111111111111111111111111111",
+  );
+  assert.equal(run0.results[0].properties.score, 72);
+  // Every result references a declared rule.
+  const ruleIds = new Set(run0.tool.driver.rules.map((r) => r.id));
+  assert.ok(run0.results.every((r) => ruleIds.has(r.ruleId)));
+  // The whole log is plain JSON.
+  assert.deepEqual(JSON.parse(JSON.stringify(sarif)), sarif);
+});
+
+test("CLI --sarif prints SARIF JSON offline", async () => {
+  const fakeGather = async (address, { chain } = {}) => ({
+    chain: chain || "ethereum",
+    chainName: "Ethereum",
+    chainType: "evm",
+    address: address.toLowerCase(),
+    goplus: { token_name: "Demo", token_symbol: "DMO", is_open_source: "1", is_honeypot: "1" },
+    honeypot: null,
+    pair: { dexId: "uniswap", priceUsd: "1.23", liquidity: { usd: 80000 }, fdv: 200000 },
+    onChain: null,
+    unavailable: [],
+  });
+  const lines = [];
+  await run(["0x6982508145454Ce325dDbE47a25d4ec3d2311933", "--sarif"], {
+    gatherData: fakeGather,
+    log: (line) => lines.push(line),
+    setExitCode: () => {},
+  });
+  const sarif = JSON.parse(lines.join("\n"));
+  assert.equal(sarif.version, "2.1.0");
+  assert.ok(sarif.runs[0].results.length > 0);
+  assert.ok(sarif.runs[0].results.some((r) => r.level === "error"));
 });
