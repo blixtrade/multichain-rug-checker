@@ -1,17 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290">
-  <rect width="820" height="290" rx="12" fill="#0d1117" stroke="#262c36" stroke-width="1"/>
-  <rect width="820" height="38" rx="12" fill="#161b22"/>
-  <rect y="26" width="820" height="12" fill="#161b22"/>
-  <circle cx="22" cy="19" r="6" fill="#ff5f56"/>
-  <circle cx="42" cy="19" r="6" fill="#ffbd2e"/>
-  <circle cx="62" cy="19" r="6" fill="#27c93f"/>
-  <text x="410" y="23" text-anchor="middle" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" font-weight="600">multichain-rug-checker — 15+ Chains</text>
-  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
-    <text x="24" y="66" fill="#58a6ff">$ <tspan fill="#f0f6fc">rug-scan 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82 --chain bnb</tspan></text>
-  <text x="24" y="92" fill="#58a6ff" font-weight="400">Supports: ETH · BNB · Base · Arbitrum · Optimism · Polygon · Avalanche</text>
-  <text x="24" y="113" fill="#58a6ff" font-weight="400">          Linea · Blast · Sonic · Berachain · Robinhood · Solana · Sui · TON</text>
-  <text x="24" y="134" fill="#e5e7eb" font-weight="400"></text>
-  <text x="24" y="155" fill="#f0f6fc" font-weight="700">PancakeSwap Token (Cake)  0x0e09fabb...ce82  [BNB Smart Chain]</text>
-  <text x="24" y="176" fill="#3fb950" font-weight="400">Risk score 8/100  LOW RISK   ·   0.0% buy / 0.0% sell   ·   Verified open-source</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="318" viewBox="0 0 920 318">
+  <rect width="920" height="318" rx="14" fill="#0b101b" stroke="#24304d" stroke-width="1.4"/>
+  <rect width="920" height="40" rx="14" fill="#121a2d"/>
+  <rect y="26" width="920" height="14" fill="#121a2d"/>
+  <line x1="0" y1="40" x2="920" y2="40" stroke="#24304d" stroke-width="1"/>
+  <circle cx="24" cy="20" r="6" fill="#ff5f56"/>
+  <circle cx="44" cy="20" r="6" fill="#ffbd2e"/>
+  <circle cx="64" cy="20" r="6" fill="#27c93f"/>
+  <text x="460" y="24" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" font-weight="600">multichain-rug-checker — 16 Chains + MCP</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.2">
+    <text x="26" y="70" fill="#14f195" font-weight="700">$ <tspan fill="#f8fafc" font-weight="500">npx -y github:blixtrade/multichain-rug-checker 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82 --chain bnb</tspan></text>
+    <text x="26" y="98" fill="#f8fafc" font-weight="700" xml:space="preserve">PancakeSwap Token (Cake)  0x0e09fabb...ce82  [BNB Smart Chain]</text>
+    <text x="26" y="120" fill="#94a3b8" font-weight="400" xml:space="preserve">$1.50  ·  mcap $549.2M  ·  liquidity $4.58M  ·  1,904,147 holders  ·  tax 0% / 0%</text>
+    <text x="26" y="142" fill="#e2e8f0" font-weight="400" xml:space="preserve"></text>
+    <text x="26" y="164" fill="#fbbf24" font-weight="700" xml:space="preserve">Risk score 33/100  CAUTION</text>
+    <text x="26" y="186" fill="#f87171" font-weight="400" xml:space="preserve">  ✖ Mint capability detected (+25)      Supply may be inflatable.</text>
+    <text x="26" y="208" fill="#fbbf24" font-weight="400" xml:space="preserve">  ▲ Active contract owner (+8)          Owner 0x73feaa1e...e24e active.</text>
+    <text x="26" y="230" fill="#14f195" font-weight="400" xml:space="preserve">  ✔ Not flagged as a honeypot           Round-trip sell simulation passed.</text>
+    <text x="26" y="252" fill="#14f195" font-weight="400" xml:space="preserve">  ✔ Verified source code                Open source on BscScan.</text>
+    <text x="26" y="274" fill="#14f195" font-weight="400" xml:space="preserve">  ✔ Liquidity is $4,577,091             Deepest pool on PancakeSwap.</text>
   </g>
 </svg>

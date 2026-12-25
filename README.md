@@ -1,71 +1,65 @@
-# Multi-Chain Rug Checker & MCP Server (16 Chains)
-
-Universal, **zero-dependency, zero-API-key** rug pull & honeypot scanner + **native MCP server** for **16 blockchains**: **Ethereum, BNB Smart Chain (BSC), Base, Arbitrum, Optimism, Polygon, Avalanche, Linea, Blast, Sonic, Berachain, Robinhood Chain (Mainnet & Testnet), Solana, Sui, and TON**.
-
-[![GitHub stars](https://img.shields.io/github/stars/blixtrade/multichain-rug-checker?style=flat&color=8b5cf6)](https://github.com/blixtrade/multichain-rug-checker/stargazers) ![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-5FA04E?logo=node.js&logoColor=white) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ea44f) ![MCP Ready](https://img.shields.io/badge/MCP-ready-7c3aed) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![CI](https://github.com/blixtrade/multichain-rug-checker/actions/workflows/test.yml/badge.svg)](https://github.com/blixtrade/multichain-rug-checker/actions/workflows/test.yml)
-
 <p align="center">
-  <img src="assets/demo.svg" alt="multichain-rug-checker terminal demo" width="820">
+  <img src="assets/hero.svg" alt="Multi-Chain Rug Checker — 16 Chains + MCP Server" width="100%">
 </p>
 
-## Why use this?
+<p align="center">
+  <a href="https://github.com/blixtrade/multichain-rug-checker/stargazers"><img src="https://img.shields.io/github/stars/blixtrade/multichain-rug-checker?style=for-the-badge&logo=github&color=8b5cf6&labelColor=0b101b" alt="GitHub stars"></a>
+  <a href="https://github.com/blixtrade/multichain-rug-checker/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/blixtrade/multichain-rug-checker/test.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI&labelColor=0b101b" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Dependencies-0-14f195?style=for-the-badge&logo=npm&logoColor=white&labelColor=0b101b" alt="0 Dependencies">
+  <img src="https://img.shields.io/badge/MCP-Ready-8b5cf6?style=for-the-badge&logo=anthropic&logoColor=white&labelColor=0b101b" alt="MCP Ready">
+  <img src="https://img.shields.io/badge/Chains-16-8b5cf6?style=for-the-badge&logo=ethereum&logoColor=white&labelColor=0b101b" alt="16 Chains">
+  <img src="https://img.shields.io/badge/Node-%E2%89%A522-5FA04E?style=for-the-badge&logo=node.js&logoColor=white&labelColor=0b101b" alt="Node 22+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-38bdf8?style=for-the-badge&labelColor=0b101b" alt="MIT"></a>
+</p>
 
-- **Zero API keys, zero runtime dependencies** — runs straight on Node.js 22+ built-in `fetch`.
-- **16 chains with auto-detection** — paste an EVM `0x…`, Solana base58, Sui `0x…::mod::Type`, or TON `EQ…` address.
-- **Built-in MCP server (`--mcp`)** — give **Claude Desktop, Cursor, Windsurf, or Claude Code** instant multi-chain rug checking (`check_token`, `batch_check_tokens`, `list_chains`).
-- **Multi-RPC failover + direct bytecode inspection** — disassembles EVM opcodes (`SELFDESTRUCT`, `DELEGATECALL`, `CREATE2`), checks **EIP-1967, EIP-1967 Beacon, EIP-1822 UUPS & EIP-1167 minimal proxy** slots, detects gas-griefing honeypots, Token-2022 transfer fees / permanent delegates, and named LP lockers (PinkLock, UNCX, TeamFinance, Clanker, Burn).
-- **CI, bot & team ready** — `--batch-file` parallel scanning, `--json`, `--csv`, `--md`, standalone dark `--html audit.html` reports, `--webhook` Discord alerts, and `--fail-on <score>` exit code `2` gating.
+<p align="center">
+  <b><a href="#-quick-start">⚡ Quick Start</a></b> ·
+  <b><a href="#-mcp-server">🤖 MCP Server</a></b> ·
+  <b><a href="#-programmatic-api">📦 API</a></b> ·
+  <b><a href="https://blixtrade.github.io">🌐 Live Web Scanner</a></b> ·
+  <b><a href="https://github.com/blixtrade">🛠️ All 45+ Tools</a></b>
+</p>
+
+<p align="center">
+  <img src="assets/demo.svg" alt="multichain-rug-checker live terminal demo" width="880">
+</p>
+---
+
+## 🛡️ Why use Multi-Chain Rug Checker?
+
+| Capability | What it does |
+|---|---|
+| 🌐 **16 Blockchains** | **Ethereum, BNB/BSC, Base, Arbitrum, Optimism, Polygon, Avalanche, Linea, Blast, Sonic, Berachain, Robinhood Chain (Mainnet & Testnet), Solana, Sui & TON** — auto-detected from address format or DexScreener |
+| 🤖 **Native MCP Server** | Built-in zero-key `--mcp` server for **Claude Desktop, Cursor, Windsurf & Claude Code** (`check_token`, `batch_check_tokens`, `list_chains`) |
+| 🔬 **Deep On-Chain Security** | Multi-RPC failover, EVM bytecode opcode walker (`SELFDESTRUCT`, `DELEGATECALL`, `CREATE2`), **EIP-1967 / Beacon / EIP-1822 UUPS / EIP-1167** proxy slots, named LP lockers (**PinkLock, UNCX, TeamFinance, Clanker, Burn**), Token-2022 transfer-fee & permanent-delegate traps |
+| 📊 **Shareable Reports & CI** | Standalone dark `--html audit.html` reports, `--md` Markdown, `--csv`, `--json`, `--batch-file` parallel scans, Discord `--webhook` alerts & `--fail-on <score>` exit gating |
+| ⚡ **Zero Friction** | **Zero API keys · Zero runtime dependencies · Node.js 22+ · MIT Licensed** |
 
 ---
 
-## Supported chains (16)
-
-| Chain | Aliases / Chain ID | Data sources & checks |
-|---|---|---|
-| **Ethereum** | `eth`, `1` | GoPlus + Honeypot.is + DexScreener + multi-RPC bytecode/proxy |
-| **BNB Smart Chain** | `bnb`, `bsc`, `56` | GoPlus + Honeypot.is + DexScreener + multi-RPC + Four.meme |
-| **Base** | `base`, `8453` | GoPlus + Honeypot.is + DexScreener + multi-RPC + Clanker/Virtuals |
-| **Arbitrum** | `arb`, `42161` | GoPlus + DexScreener + multi-RPC bytecode/proxy |
-| **Optimism** | `op`, `10` | GoPlus + DexScreener + multi-RPC bytecode/proxy |
-| **Polygon** | `matic`, `pol`, `137` | GoPlus + DexScreener + multi-RPC bytecode/proxy |
-| **Avalanche** | `avax`, `43114` | GoPlus + DexScreener + multi-RPC bytecode/proxy |
-| **Linea / Blast / Sonic / Berachain** | `linea`, `blast`, `sonic`, `bera` | GoPlus + DexScreener + multi-RPC bytecode/proxy |
-| **Robinhood Chain** | `robinhood`, `rh`, `4663` & `rh-testnet` (`46630`) | Direct RPC bytecode + EIP-1967/Beacon/UUPS + Blockscout + DexScreener |
-| **Solana** | `sol` | RugCheck (authorities, Token-2022 traps, insiders, holders) + DexScreener |
-| **Sui** | `sui` | GoPlus Sui (TreasuryCap, DenyList, UpgradeCap) + DexScreener |
-| **TON** | `ton` | TonAPI Jettons (mintable, admin, blacklist) + DexScreener |
-
----
-
-## Quick start (CLI)
-
-Requires **Node.js 22+**.
+## ⚡ Quick Start
 
 ```bash
-# Run directly from GitHub without cloning
+# Scan any token directly without cloning (auto-detects chain!)
 npx -y github:blixtrade/multichain-rug-checker 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82 --chain bnb
+npx -y github:blixtrade/multichain-rug-checker 0x2::sui::SUI
+npx -y github:blixtrade/multichain-rug-checker EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs
 
-# Or install locally
-npm install -g github:blixtrade/multichain-rug-checker
+# Export a standalone shareable dark HTML security report
+npx -y github:blixtrade/multichain-rug-checker 0x6982508145454Ce325dDbE47a25d4ec3d2311933 --chain eth --html audit.html
 
-# Auto-detect chain (EVM via DexScreener, Solana, Sui, TON by address format)
-rug-scan 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82
-rug-scan 0x2::sui::SUI
-rug-scan EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs
-
-# Generate a standalone shareable dark HTML security report
-rug-scan 0x6982508145454Ce325dDbE47a25d4ec3d2311933 --chain eth --html report.html
-
-# Batch scan a watchlist with Markdown output + Discord alert + CI exit code 2
-rug-scan --batch-file watchlist.txt --concurrency 4 --md --fail-on 50 \
+# Batch scan a watchlist, emit Markdown & alert Discord when score >= 50
+npx -y github:blixtrade/multichain-rug-checker --batch-file watchlist.txt --concurrency 4 --md --fail-on 50 \
   --webhook https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN
 ```
 
+> 💡 **Prefer a browser?** Try the live zero-key web version at **[blixtrade.github.io](https://blixtrade.github.io)**.
+
 ---
 
-## Use as an MCP Server (Claude Desktop / Cursor / Claude Code)
+## 🤖 MCP Server
 
-Zero API keys required. Add to your MCP config (`claude_desktop_config.json` or `.cursor/mcp.json`):
+Zero API keys required. Drop into `claude_desktop_config.json` or `.cursor/mcp.json`:
 
 ```json
 {
@@ -78,71 +72,37 @@ Zero API keys required. Add to your MCP config (`claude_desktop_config.json` or 
 }
 ```
 
-Exposed MCP tools:
-- **`check_token`** (`address`, optional `chain`) — full 0–100 risk score, taxes, proxy type, LP lock, and findings
-- **`batch_check_tokens`** (`addresses[]`, optional `chain`) — parallel scan of up to 10 tokens sorted highest-risk first
-- **`list_chains`** — returns all 16 supported chains, aliases, and chain IDs
+| MCP Tool | Arguments | Output |
+|---|---|---|
+| `check_token` | `address`, optional `chain` | 0–100 risk score, taxes, proxy type, LP lock & itemized findings |
+| `batch_check_tokens` | `addresses[]`, optional `chain` | Up to 10 tokens scanned in parallel, sorted highest risk first |
+| `list_chains` | *(none)* | All 16 supported chains, aliases & numeric chain IDs |
 
 ---
 
-## Programmatic API (ESM + TypeScript)
+## 📦 Programmatic API
 
 ```js
-import { check, toMarkdown, toHtml, sendWebhook } from "multichain-rug-checker";
+import { check, toHtml, toMarkdown, sendWebhook } from "multichain-rug-checker";
 
 const bnb = await check("0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82", { chain: "bnb" });
-const rh = await check("0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02", { chain: "rh-testnet" });
 const ton = await check("EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs");
-
 console.log(bnb.score, bnb.verdict, bnb.taxes);
-const html = toHtml([bnb, rh, ton]);
-const md = toMarkdown([bnb, rh, ton]);
 ```
 
 ---
 
-## CLI options
+## 🔗 Blix Trade Multi-Chain Suite
 
-| Flag | Description |
+| Repo | Focus |
 |---|---|
-| `--chain <name>` | Explicit chain name, alias, or chain ID (auto-detected if omitted) |
-| `--batch-file <path>` | Read addresses from file (one per line, blank lines and `#` comments ignored) |
-| `--concurrency <1-10>` | Parallel scan workers for multi-token batches (default `3`) |
-| `--list-chains` | Print all 16 supported chains, IDs, and aliases |
-| `--rpc <url>` | Override default multi-RPC failover pool |
-| `--json` | Structured JSON output |
-| `--csv` | RFC 4180 CSV summary table |
-| `--md` | GitHub/PR/Discord-ready Markdown audit report |
-| `--html <path>` | Write standalone dark HTML audit report (use `-` for stdout) |
-| `--webhook <url>` | POST Discord embed or JSON alert when any token scores `>= --fail-on` |
-| `--fail-on <0-100>` | Exit code `2` if any scanned token scores `>= n` (default `60`) |
-| `--mcp` | Start zero-key MCP stdio server (`JSON-RPC 2.0`) |
-| `--version`, `-v` | Print package version |
-| `--help`, `-h` | Show help |
+| **multichain-rug-checker** *(this repo)* | 🛡️ Universal 16-chain rug scanner & MCP server |
+| [**hyperliquid-mcp**](https://github.com/blixtrade/hyperliquid-mcp) | 📈 Hyperliquid 235+ perps, funding APR, L2 book & whale PnL + MCP |
+| [**multichain-wallet-tracker**](https://github.com/blixtrade/multichain-wallet-tracker) | 💼 9-chain wallet net worth scanner (7 EVM parallel + Solana + TON) + MCP |
+| [**multichain-token-screener**](https://github.com/blixtrade/multichain-token-screener) | 🔎 15+ chain DEX trending & pair screener + MCP |
+| [**evm-gas-tracker**](https://github.com/blixtrade/evm-gas-tracker) | ⛽ 10-chain EVM EIP-1559 Gwei & USD tx cost estimator + MCP |
+| [**bnb-rug-checker**](https://github.com/blixtrade/bnb-rug-checker) · [**base-rug-checker**](https://github.com/blixtrade/base-rug-checker) · [**eth-rug-checker**](https://github.com/blixtrade/eth-rug-checker) · [**robinhood-rug-checker**](https://github.com/blixtrade/robinhood-rug-checker) · [**solana-rug-checker**](https://github.com/blixtrade/solana-rug-checker) | 🛡️ Dedicated single-chain security scanners |
 
----
+## 🧪 Contributing & License
 
-## Risk Scoring Rubric (0–100)
-
-| Score | Verdict | Typical triggers |
-|---|---|---|
-| **0–24** | `LOW RISK` | Verified open source, renounced ownership, low/0% taxes, locked/burned LP, healthy liquidity |
-| **25–59** | `CAUTION` | Active owner, thin liquidity (`<$25k`), high FDV/liquidity ratio (`>=50×`), moderate tax, proxy/pausable |
-| **60–100** | `HIGH RISK` | Honeypot / failed sell sim (`+100`), extreme sell tax `>=25%` (`+45`), owner balance hijack (`+40`), `SELFDESTRUCT` (`+35`), mintable (`+25–35`), Token-2022 permanent delegate (`+40`), zero sells in 24h (`+40`) |
-
----
-
-## Blix Trade Rug Checker Suite
-
-| Repo | Coverage |
-|---|---|
-| [**solana-rug-checker**](https://github.com/blixtrade/solana-rug-checker) | Solana & pump.fun rug checker (mint/freeze, Token-2022, RugCheck, DexScreener) |
-| [**bnb-rug-checker**](https://github.com/blixtrade/bnb-rug-checker) | BNB Smart Chain (BSC / BEP-20) & Four.meme honeypot and rug scanner + MCP |
-| [**robinhood-rug-checker**](https://github.com/blixtrade/robinhood-rug-checker) | Robinhood Chain (Mainnet 4663 & Testnet 46630) on-chain bytecode & rug scanner + MCP |
-| [**base-rug-checker**](https://github.com/blixtrade/base-rug-checker) | Base (Chain ID 8453) Clanker, Virtuals, Aerodrome & Uniswap rug scanner + MCP |
-| [**eth-rug-checker**](https://github.com/blixtrade/eth-rug-checker) | Ethereum Mainnet (ERC-20) Uniswap honeypot & rug scanner + MCP |
-| **multichain-rug-checker** *(this repo)* | Universal 16-chain rug scanner & zero-key MCP server |
-
-## Contributing & License
-
-Offline tests run with zero network calls: `npm test`. PRs and new chain/locker detectors are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). MIT Licensed.
+Run offline tests with `npm test`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). **MIT Licensed.**
