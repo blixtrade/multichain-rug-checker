@@ -1,0 +1,32 @@
+# Multi-Chain Rug Checker MCP Server (16 Chains)
+
+> Zero-API-key rug pull & honeypot scanner + MCP server across 16 chains: Ethereum, BNB, Base, Arbitrum, Optimism, Polygon, Avalanche, Robinhood Chain, Solana, Sui & TON.
+
+- Repository: https://github.com/blixtrade/multichain-rug-checker
+- Landing Page: https://blixtrade.github.io/multichain-rug-checker/
+- Ecosystem Hub (45+ tools): https://blixtrade.github.io
+- Organization: https://github.com/blixtrade
+- License: MIT (Zero runtime dependencies, zero API keys required)
+
+## Quick Run (CLI)
+
+```bash
+npx -y github:blixtrade/multichain-rug-checker --help
+```
+
+## Claude Desktop / Cursor / Windsurf MCP Config
+
+```json
+{
+  "mcpServers": {
+    "multichain-rug-checker": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:blixtrade/multichain-rug-checker",
+        "--mcp"
+      ]
+    }
+  }
+}
+```
