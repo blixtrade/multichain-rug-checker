@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mod from "../index.js";
-import { run } from "../bin/rug-scan.js";
+import { parseChainAddress, run } from "../bin/rug-scan.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const bin = join(root, "bin/rug-scan.js");
@@ -124,4 +124,35 @@ test("CLI --mcp invokes startMcpServer with 3 tools", async () => {
 test("CLI validates --concurrency and --fail-on before scanning", async () => {
   await assert.rejects(run([ADDR_A, "--concurrency", "99"], { gatherData: fakeGather }), /Invalid --concurrency/);
   await assert.rejects(run([ADDR_A, "--fail-on", "200"], { gatherData: fakeGather }), /Invalid --fail-on/);
+});
+
+test("CLI --batch-file supports optional chain:address lines and preserves raw TON/Sui addresses", async () => {
+  assert.deepEqual(parseChainAddress(`bnb:${ADDR_A}`), { address: ADDR_A, chain: "bsc" });
+  assert.deepEqual(parseChainAddress(`rh:${ADDR_B}`), { address: ADDR_B, chain: "robinhood" });
+  assert.deepEqual(parseChainAddress("0:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"), {
+    address: "0:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+    chain: undefined,
+  });
+  assert.deepEqual(parseChainAddress("0x2::sui::SUI"), { address: "0x2::sui::SUI", chain: undefined });
+
+  const dir = mkdtempSync(join(tmpdir(), "mc-rug-prefix-"));
+  const listFile = join(dir, "tokens.txt");
+  writeFileSync(listFile, `# mixed lines\nbnb:${ADDR_A}\n${ADDR_B} # auto\n`, "utf8");
+  try {
+    const seen = [];
+    await run(["--batch-file", listFile, "--json"], {
+      gatherData: async (address, opts) => {
+        seen.push({ address, chain: opts.chain });
+        return fakeGather(address, opts);
+      },
+      log: () => {},
+      setExitCode: () => {},
+    });
+    assert.deepEqual(seen, [
+      { address: ADDR_A, chain: "bsc" },
+      { address: ADDR_B, chain: undefined },
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { age, c, footer, main, mapConcurrent, parseArgs, price, readBatchFile, toCsv, usd } from "../lib/core.js";
 import { sendWebhook, toHtml, toMarkdown, toSarif } from "../lib/format.js";
 import { startMcpServer } from "../lib/mcp.js";
-import { CHAINS } from "../lib/chains.js";
+import { CHAINS, resolveChain } from "../lib/chains.js";
 import { assess, gather } from "../lib/assess.js";
 
 const HELP = `multichain-rug-checker: universal 16-chain rug pull & honeypot scanner + MCP server
@@ -131,6 +131,21 @@ async function readStdinLines(stdinStream = process.stdin) {
     .filter(Boolean);
 }
 
+/** Parse optional `<chain>:<address>` prefix when `<chain>` resolves to a known chain. */
+export function parseChainAddress(entry) {
+  const raw = String(entry || "").trim();
+  const idx = raw.indexOf(":");
+  if (idx > 0) {
+    const prefix = raw.slice(0, idx);
+    const rest = raw.slice(idx + 1).trim();
+    const chain = resolveChain(prefix);
+    if (chain && rest && !rest.startsWith(":")) {
+      return { address: rest, chain: chain.key };
+    }
+  }
+  return { address: raw, chain: undefined };
+}
+
 /** Run the CLI. Dependencies are injectable so output formats can be tested offline. */
 export async function run(argv, {
   gatherData = gather,
@@ -189,8 +204,9 @@ export async function run(argv, {
     throw new Error(`Invalid --concurrency value "${args.concurrency}". Expected integer 1-10.`);
   }
 
-  const results = await mapConcurrent(addresses, concurrency, async (addr) => {
-    const data = await gatherData(addr, { chain: args.chain, rpcUrl: args.rpc });
+  const results = await mapConcurrent(addresses, concurrency, async (entry) => {
+    const { address, chain } = parseChainAddress(entry);
+    const data = await gatherData(address, { chain: chain ?? args.chain, rpcUrl: args.rpc });
     const result = assess(data);
     return { data, record: formatRecord(data, result) };
   });
