@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { Readable } from "node:stream";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -54,6 +55,33 @@ test("CLI --version, --help, and --list-chains work offline", () => {
   for (const ch of ["ethereum", "bsc", "base", "arbitrum", "robinhood", "solana", "sui", "ton"]) {
     assert.ok(chainsOut.includes(ch), `missing ${ch} in --list-chains`);
   }
+});
+
+test("CLI --stdin parses addresses, strips comments, and works with --json and --csv offline", async () => {
+  const stream = Readable.from(["# comment\n", `${ADDR_A}\n`, "\n", `${ADDR_B} # inline comment\n`]);
+  const lines = [];
+  let exitCode = 0;
+  await run(["--stdin", "--json"], {
+    gatherData: fakeGather,
+    log: (s) => lines.push(s),
+    setExitCode: (c) => { exitCode = c; },
+    stdin: stream,
+  });
+  assert.equal(exitCode, 2);
+  const parsed = JSON.parse(lines.join("\n"));
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].address, ADDR_A.toLowerCase());
+  assert.equal(parsed[1].address, ADDR_B.toLowerCase());
+
+  const csvStream = Readable.from([`${ADDR_A}\n`]);
+  const csvLines = [];
+  await run(["--stdin", "--csv"], {
+    gatherData: fakeGather,
+    log: (s) => csvLines.push(s),
+    setExitCode: () => {},
+    stdin: csvStream,
+  });
+  assert.ok(csvLines.join("\n").includes("SafeCoin"));
 });
 
 test("CLI --batch-file, --md, --html, --webhook, and --fail-on work offline", async () => {

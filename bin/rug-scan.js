@@ -18,6 +18,7 @@ Usage:
 Options:
   --chain <name>       Chain name/alias/ID (auto-detected if omitted)
   --batch-file <path>  Read addresses from a file (one per line, '#' comments ignored)
+  --stdin              Read addresses from stdin (one per line, '#' comments ignored)
   --concurrency <n>    Parallel scans for batch mode (1-10, default 3)
   --list-chains        List all 16 supported chains and aliases
   --rpc <url>          Custom RPC URL override (EVM / Robinhood)
@@ -118,6 +119,18 @@ export function buildMcpTools({ gatherData = gather } = {}) {
   ];
 }
 
+async function readStdinLines(stdinStream = process.stdin) {
+  const chunks = [];
+  for await (const chunk of stdinStream) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk);
+  }
+  return Buffer.concat(chunks)
+    .toString("utf8")
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*$/, "").trim())
+    .filter(Boolean);
+}
+
 /** Run the CLI. Dependencies are injectable so output formats can be tested offline. */
 export async function run(argv, {
   gatherData = gather,
@@ -127,8 +140,9 @@ export async function run(argv, {
   writeFile = writeFileSync,
   webhookSender = sendWebhook,
   mcpStarter = startMcpServer,
+  stdin = process.stdin,
 } = {}) {
-  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "sarif", "mcp", "help", "version"] });
+  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "sarif", "mcp", "help", "version", "stdin"] });
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
   if (args.version) {
@@ -158,7 +172,8 @@ export async function run(argv, {
   if (batchPath !== undefined && (typeof batchPath !== "string" || !batchPath)) {
     throw new Error("Option --batch-file requires a <path>.");
   }
-  const addresses = [...args._, ...(batchPath === undefined ? [] : readBatchFile(batchPath))];
+  const stdinAddresses = args.stdin ? await readStdinLines(stdin) : [];
+  const addresses = [...args._, ...(batchPath === undefined ? [] : readBatchFile(batchPath)), ...stdinAddresses];
   if (!addresses.length) {
     log(HELP);
     exit(1);
