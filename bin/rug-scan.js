@@ -20,6 +20,7 @@ Options:
   --batch-file <path>  Read addresses from a file (one per line, '#' comments ignored)
   --stdin              Read addresses from stdin (one per line, '#' comments ignored)
   --concurrency <n>    Parallel scans for batch mode (1-10, default 3)
+  --sort <key>         Sort batch results descending by score, liquidity, or mcap
   --list-chains        List all 16 supported chains and aliases
   --rpc <url>          Custom RPC URL override (EVM / Robinhood)
   --json               Structured JSON output
@@ -41,6 +42,7 @@ Examples:
 `;
 
 const ICON = { danger: c.red("✖"), warn: c.yellow("▲"), ok: c.green("✔") };
+const SORT_KEYS = new Set(["score", "liquidity", "mcap"]);
 
 function formatRecord(data, result) {
   const name = data.goplus?.token_name || data.honeypot?.token?.name || data.report?.tokenMeta?.name
@@ -203,6 +205,10 @@ export async function run(argv, {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10) {
     throw new Error(`Invalid --concurrency value "${args.concurrency}". Expected integer 1-10.`);
   }
+  const sortBy = args.sort;
+  if (sortBy !== undefined && (typeof sortBy !== "string" || !SORT_KEYS.has(sortBy))) {
+    throw new Error(`Invalid --sort value "${sortBy}". Expected score, liquidity, or mcap.`);
+  }
 
   const results = await mapConcurrent(addresses, concurrency, async (entry) => {
     const { address, chain } = parseChainAddress(entry);
@@ -210,6 +216,13 @@ export async function run(argv, {
     const result = assess(data);
     return { data, record: formatRecord(data, result) };
   });
+  if (sortBy === "score") {
+    results.sort((a, b) => b.record.score - a.record.score);
+  } else if (sortBy === "liquidity") {
+    results.sort((a, b) => (b.record.market?.liquidityUsd ?? -1) - (a.record.market?.liquidityUsd ?? -1));
+  } else if (sortBy === "mcap") {
+    results.sort((a, b) => (b.record.market?.marketCap ?? -1) - (a.record.market?.marketCap ?? -1));
+  }
   const records = results.map((x) => x.record);
 
   if (args.html) {

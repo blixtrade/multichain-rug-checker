@@ -48,7 +48,7 @@ test("public exports are defined", () => {
 test("CLI --version, --help, and --list-chains work offline", () => {
   assert.match(execFileSync(process.execPath, [bin, "--version"], { encoding: "utf8" }).trim(), /^\d+\.\d+\.\d+$/);
   const help = execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8" });
-  for (const flag of ["--batch-file", "--md", "--sarif", "--html", "--webhook", "--mcp", "--concurrency"]) {
+  for (const flag of ["--batch-file", "--md", "--sarif", "--html", "--webhook", "--mcp", "--concurrency", "--sort"]) {
     assert.ok(help.includes(flag), `missing ${flag} in --help`);
   }
   const chainsOut = execFileSync(process.execPath, [bin, "--list-chains"], { encoding: "utf8" });
@@ -155,4 +155,67 @@ test("CLI --batch-file supports optional chain:address lines and preserves raw T
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("CLI --sort orders batch results by score, liquidity, or mcap and rejects invalid keys before scanning", async () => {
+  const ADDR_C = "0x1111111111111111111111111111111111111111";
+  const byAddr = {
+    [ADDR_A.toLowerCase()]: { name: "LowRisk", symbol: "LOW", isHoneypot: false, liquidityUsd: 50000, marketCap: 500000 },
+    [ADDR_B.toLowerCase()]: { name: "HighRisk", symbol: "HIGH", isHoneypot: true, liquidityUsd: 250000, marketCap: 100000 },
+    [ADDR_C.toLowerCase()]: { name: "NoMarket", symbol: "NOMKT", isHoneypot: false, pair: null },
+  };
+  let gatherCalls = 0;
+  const customGather = async (address) => {
+    gatherCalls += 1;
+    const spec = byAddr[address.toLowerCase()];
+    return {
+      chain: "ethereum",
+      chainName: "Ethereum",
+      chainType: "evm",
+      address: address.toLowerCase(),
+      goplus: {
+        token_name: spec.name,
+        token_symbol: spec.symbol,
+        is_open_source: "1",
+        is_honeypot: spec.isHoneypot ? "1" : "0",
+      },
+      honeypot: null,
+      pair: spec.pair === null
+        ? null
+        : { dexId: "uniswap", priceUsd: "0.01", liquidity: { usd: spec.liquidityUsd }, marketCap: spec.marketCap },
+      onChain: null,
+      unavailable: [],
+    };
+  };
+
+  for (const badArgs of [[ADDR_A, ADDR_B, "--sort", "unknown"], [ADDR_A, ADDR_B, "--sort"]]) {
+    gatherCalls = 0;
+    await assert.rejects(
+      run(badArgs, { gatherData: customGather, log: () => {}, setExitCode: () => {} }),
+      /Invalid --sort/,
+    );
+    assert.equal(gatherCalls, 0, "should reject invalid --sort before calling gatherData");
+  }
+
+  const byScore = await run([ADDR_A, ADDR_B, ADDR_C, "--sort", "score", "--json"], {
+    gatherData: customGather,
+    log: () => {},
+    setExitCode: () => {},
+  });
+  assert.equal(byScore[0].symbol, "HIGH");
+  assert.ok(byScore[0].score >= byScore[1].score && byScore[1].score >= byScore[2].score);
+
+  const byLiq = await run([ADDR_A, ADDR_C, ADDR_B, "--sort", "liquidity", "--json"], {
+    gatherData: customGather,
+    log: () => {},
+    setExitCode: () => {},
+  });
+  assert.deepEqual(byLiq.map((r) => r.symbol), ["HIGH", "LOW", "NOMKT"]);
+
+  const byMcap = await run([ADDR_C, ADDR_B, ADDR_A, "--sort", "mcap", "--json"], {
+    gatherData: customGather,
+    log: () => {},
+    setExitCode: () => {},
+  });
+  assert.deepEqual(byMcap.map((r) => r.symbol), ["LOW", "HIGH", "NOMKT"]);
 });
