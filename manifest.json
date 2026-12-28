@@ -1,0 +1,40 @@
+{
+  "manifest_version": "0.3",
+  "name": "multichain-rug-checker",
+  "display_name": "Multi-Chain Rug Checker MCP",
+  "version": "1.1.0",
+  "description": "Zero-key 16-chain rug pull & honeypot scanner MCP (ETH, Base, BNB, Solana, Sui, TON).",
+  "author": {
+    "name": "Blix Trade",
+    "url": "https://blixvip.com"
+  },
+  "homepage": "https://blixtrade.github.io/multichain-rug-checker/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/blixtrade/multichain-rug-checker"
+  },
+  "support": "https://github.com/blixtrade/multichain-rug-checker/issues",
+  "license": "MIT",
+  "keywords": [
+    "crypto",
+    "mcp",
+    "defi",
+    "blixtrade"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "bin/rug-scan.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/bin/rug-scan.js",
+        "--mcp"
+      ]
+    }
+  },
+  "compatibility": {
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}
