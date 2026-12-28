@@ -20,12 +20,17 @@
   <b><a href="#-quick-start">⚡ Quick Start</a></b> ·
   <b><a href="#-mcp-server">🤖 MCP Server</a></b> ·
   <b><a href="#-programmatic-api">📦 API</a></b> ·
-  <b><a href="https://blixtrade.github.io">🌐 Live Web Scanner</a></b> ·
+  <b><a href="https://blixtrade.github.io">🌐 Live Web Scanner</a></b> ·  <b><a href="https://memecoinapi.com/?utm_source=github&utm_medium=readme&utm_campaign=multichain-rug-checker">🔌 Memecoin API</a></b> ·
+
   <b><a href="https://github.com/blixtrade">🛠️ All 45+ Tools</a></b>
 </p>
 
 <p align="center">
   <img src="assets/demo.svg" alt="multichain-rug-checker live terminal demo" width="880">
+</p>
+
+<p align="center">
+  <b>Building a bot, scanner, or AI agent?</b> <a href="https://memecoinapi.com/?utm_source=github&utm_medium=readme&utm_campaign=multichain-rug-checker"><b>memecoinapi.com</b></a> gives you 88 hosted Solana, pump.fun &amp; multi-chain endpoints + live WebSocket + hosted MCP. &nbsp;<a href="https://memecoinapi.com/keys?utm_source=github&utm_medium=readme&utm_campaign=multichain-rug-checker"><b>Get an API key &rarr;</b></a>
 </p>
 ---
 
@@ -106,6 +111,10 @@ console.log(bnb.score, bnb.verdict, bnb.taxes);
 | [**multichain-token-screener**](https://github.com/blixtrade/multichain-token-screener) | 🔎 15+ chain DEX trending & pair screener + MCP |
 | [**evm-gas-tracker**](https://github.com/blixtrade/evm-gas-tracker) | ⛽ 10-chain EVM EIP-1559 Gwei & USD tx cost estimator + MCP |
 | [**bnb-rug-checker**](https://github.com/blixtrade/bnb-rug-checker) · [**base-rug-checker**](https://github.com/blixtrade/base-rug-checker) · [**eth-rug-checker**](https://github.com/blixtrade/eth-rug-checker) · [**robinhood-rug-checker**](https://github.com/blixtrade/robinhood-rug-checker) · [**solana-rug-checker**](https://github.com/blixtrade/solana-rug-checker) | 🛡️ Dedicated single-chain security scanners |
+
+## 🔌 Hosted API & Data Feeds
+
+Building a trading bot, dashboard, or AI agent? **[memecoinapi.com](https://memecoinapi.com/?utm_source=github&utm_medium=readme-footer&utm_campaign=multichain-rug-checker)** provides 88 hosted Solana, pump.fun, and multi-chain endpoints (token metadata, rug/safety checks, holders, bundles, snipers, wallet PnL, trending, live WebSocket & hosted MCP). **[Get an API key →](https://memecoinapi.com/keys?utm_source=github&utm_medium=readme-footer&utm_campaign=multichain-rug-checker)**
 
 ## 🧪 Contributing & License
 
