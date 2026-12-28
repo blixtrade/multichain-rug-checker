@@ -203,6 +203,10 @@ export async function run(argv, {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10) {
     throw new Error(`Invalid --concurrency value "${args.concurrency}". Expected integer 1-10.`);
   }
+  const formatFlags = ["json", "csv", "md", "sarif"].filter((flag) => args[flag]);
+  if (formatFlags.length > 1) {
+    throw new Error(`Conflicting output format flags: ${formatFlags.map((flag) => `--${flag}`).join(", ")}. Choose only one.`);
+  }
 
   const results = await mapConcurrent(addresses, concurrency, async (entry) => {
     const { address, chain } = parseChainAddress(entry);

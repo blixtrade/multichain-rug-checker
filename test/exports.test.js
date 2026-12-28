@@ -126,6 +126,26 @@ test("CLI validates --concurrency and --fail-on before scanning", async () => {
   await assert.rejects(run([ADDR_A, "--fail-on", "200"], { gatherData: fakeGather }), /Invalid --fail-on/);
 });
 
+test("CLI rejects conflicting stdout format flags before scanning", async () => {
+  let called = 0;
+  const gatherData = async () => {
+    called += 1;
+    return fakeGather(ADDR_A);
+  };
+  for (const [flags, expected] of [
+    [["--json", "--csv"], /--json, --csv/],
+    [["--md", "--sarif"], /--md, --sarif/],
+    [["--json", "--csv", "--md", "--sarif"], /--json, --csv, --md, --sarif/],
+  ]) {
+    await assert.rejects(run([ADDR_A, ...flags], { gatherData }), (err) => {
+      assert.match(err.message, /Conflicting output format flags/);
+      assert.match(err.message, expected);
+      return true;
+    });
+  }
+  assert.equal(called, 0);
+});
+
 test("CLI --batch-file supports optional chain:address lines and preserves raw TON/Sui addresses", async () => {
   assert.deepEqual(parseChainAddress(`bnb:${ADDR_A}`), { address: ADDR_A, chain: "bsc" });
   assert.deepEqual(parseChainAddress(`rh:${ADDR_B}`), { address: ADDR_B, chain: "robinhood" });
