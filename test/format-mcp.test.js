@@ -54,6 +54,36 @@ test("toHtml produces standalone dark report and escapes XSS payloads", () => {
   assert.ok(!badUrlHtml.includes("javascript:alert(1)"));
 });
 
+test("toMarkdown and toHtml show risk summary counts banner only for multi-token reports", () => {
+  const singleMd = toMarkdown([SAMPLE_RECORD]);
+  assert.ok(!singleMd.includes("**Summary ("));
+  const singleHtml = toHtml([SAMPLE_RECORD], { generatedAt: "2026-12-24T00:00:00Z" });
+  assert.ok(!singleHtml.includes('<div class="summary-bar"'));
+
+  const batch = [
+    { ...SAMPLE_RECORD, symbol: "RUG1", score: 60, verdict: "HIGH RISK" },
+    { ...SAMPLE_RECORD, symbol: "RUG2", score: 85, verdict: "HIGH RISK" },
+    { ...SAMPLE_RECORD, symbol: "WARN1", score: 59, verdict: "CAUTION" },
+    { ...SAMPLE_RECORD, symbol: "WARN2", score: 25, verdict: "CAUTION" },
+    { ...SAMPLE_RECORD, symbol: "OK1", score: 24, verdict: "LOW RISK" },
+  ];
+
+  const multiMd = toMarkdown(batch);
+  assert.ok(multiMd.includes("**Summary (5 tokens):** 🔴 2 HIGH RISK · 🟡 2 CAUTION · 🟢 1 LOW RISK"));
+
+  const multiHtml = toHtml(batch, {
+    title: "Audit <img src=x onerror=alert(1)>",
+    generatedAt: "2026-12-24T00:00:00Z",
+  });
+  assert.ok(multiHtml.includes('<div class="summary-bar"'));
+  assert.ok(multiHtml.includes("5 tokens scanned"));
+  assert.ok(multiHtml.includes("🔴 2 HIGH RISK"));
+  assert.ok(multiHtml.includes("🟡 2 CAUTION"));
+  assert.ok(multiHtml.includes("🟢 1 LOW RISK"));
+  assert.ok(multiHtml.includes("&lt;img src=x onerror=alert(1)&gt;"));
+  assert.ok(!multiHtml.includes("<img src=x onerror=alert(1)>"));
+});
+
 test("escapeHtml handles all dangerous entities", () => {
   assert.equal(escapeHtml(`&<>"'`), "&amp;&lt;&gt;&quot;&#39;");
 });
