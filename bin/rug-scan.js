@@ -172,8 +172,13 @@ export async function run(argv, {
     return [];
   }
   if (args["list-chains"]) {
-    for (const ch of Object.values(CHAINS)) {
-      log(`${ch.key.padEnd(20)} ${String(ch.id ?? ch.type).padEnd(8)} ${ch.name}  (${ch.aliases.join(", ") || "-"})`);
+    const chains = Object.values(CHAINS);
+    if (args.json) {
+      log(JSON.stringify(chains.map(({ key, id, type, name, aliases }) => ({ key, id: id ?? null, type, name, aliases })), null, 2));
+    } else {
+      for (const ch of chains) {
+        log(`${ch.key.padEnd(20)} ${String(ch.id ?? ch.type).padEnd(8)} ${ch.name}  (${ch.aliases.join(", ") || "-"})`);
+      }
     }
     return [];
   }

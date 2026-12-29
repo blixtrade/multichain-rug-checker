@@ -57,6 +57,26 @@ test("CLI --version, --help, and --list-chains work offline", () => {
   }
 });
 
+test("CLI --list-chains --json outputs valid JSON with all chains offline", async () => {
+  const lines = [];
+  await run(["--list-chains", "--json"], { log: (s) => lines.push(s) });
+  const parsed = JSON.parse(lines.join("\n"));
+  const expected = Object.values(mod.CHAINS);
+  assert.equal(Array.isArray(parsed), true);
+  assert.equal(parsed.length, expected.length);
+  assert.deepEqual(
+    parsed.map((ch) => ch.key),
+    expected.map((ch) => ch.key),
+  );
+  for (const ch of parsed) {
+    assert.equal(typeof ch.key, "string");
+    assert.ok(ch.id === null || typeof ch.id === "number");
+    assert.equal(typeof ch.type, "string");
+    assert.equal(typeof ch.name, "string");
+    assert.equal(Array.isArray(ch.aliases), true);
+  }
+});
+
 test("CLI --stdin parses addresses, strips comments, and works with --json and --csv offline", async () => {
   const stream = Readable.from(["# comment\n", `${ADDR_A}\n`, "\n", `${ADDR_B} # inline comment\n`]);
   const lines = [];
