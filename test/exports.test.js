@@ -196,3 +196,72 @@ test("CLI --batch-file supports optional chain:address lines and preserves raw T
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("CLI --only-risky filters out LOW RISK tokens in text and --json output and is documented in --help", async () => {
+  const helpLogs = [];
+  await run(["--help"], { log: (m) => helpLogs.push(m), exit: () => {} });
+  assert.ok(helpLogs.join("\n").includes("--only-risky"));
+
+  const SAFE_ADDR = "0x1111111111111111111111111111111111111111";
+  const CAUTION_ADDR = "0x2222222222222222222222222222222222222222";
+  const HIGH_ADDR = "0x3333333333333333333333333333333333333333";
+
+  const stubGather = async (address) => {
+    const lower = address.toLowerCase();
+    if (lower === SAFE_ADDR) {
+      return {
+        chain: "ethereum", chainName: "Ethereum", chainType: "evm", address: lower,
+        goplus: { token_name: "CleanToken", token_symbol: "CLEAN", is_open_source: "1", is_honeypot: "0" },
+        honeypot: null, pair: { dexId: "uniswap", priceUsd: "1.0", liquidity: { usd: 500000 }, fdv: 1000000 },
+        onChain: null, unavailable: [],
+      };
+    }
+    if (lower === CAUTION_ADDR) {
+      return {
+        chain: "ethereum", chainName: "Ethereum", chainType: "evm", address: lower,
+        goplus: { token_name: "WarnToken", token_symbol: "WARN", is_open_source: "0", is_honeypot: "0", is_mintable: "1" },
+        honeypot: null, pair: { dexId: "uniswap", priceUsd: "1.0", liquidity: { usd: 500000 }, fdv: 1000000 },
+        onChain: null, unavailable: [],
+      };
+    }
+    return {
+      chain: "ethereum", chainName: "Ethereum", chainType: "evm", address: lower,
+      goplus: { token_name: "RugToken", token_symbol: "RUG", is_open_source: "0", is_honeypot: "1" },
+      honeypot: null, pair: { dexId: "uniswap", priceUsd: "1.0", liquidity: { usd: 1000 }, fdv: 1000000 },
+      onChain: null, unavailable: [],
+    };
+  };
+
+  // Text output hides CleanToken and keeps WarnToken + RugToken.
+  const textLogs = [];
+  await run([SAFE_ADDR, CAUTION_ADDR, HIGH_ADDR, "--only-risky"], {
+    gatherData: stubGather,
+    log: (m) => textLogs.push(m),
+    setExitCode: () => {},
+  });
+  const textOut = textLogs.join("\n");
+  assert.ok(!textOut.includes("CleanToken"));
+  assert.ok(textOut.includes("WarnToken"));
+  assert.ok(textOut.includes("RugToken"));
+
+  // JSON output contains only tokens with score >= 25.
+  const jsonLogs = [];
+  await run([SAFE_ADDR, CAUTION_ADDR, HIGH_ADDR, "--only-risky", "--json"], {
+    gatherData: stubGather,
+    log: (m) => jsonLogs.push(m),
+    setExitCode: () => {},
+  });
+  const parsed = JSON.parse(jsonLogs.join("\n"));
+  assert.equal(Array.isArray(parsed), true);
+  assert.deepEqual(parsed.map((r) => r.symbol), ["WARN", "RUG"]);
+  assert.ok(parsed.every((r) => r.score >= 25));
+
+  // When every token is LOW RISK, --only-risky prints empty JSON array / clean text message.
+  const emptyJsonLogs = [];
+  await run([SAFE_ADDR, "--only-risky", "--json"], {
+    gatherData: stubGather,
+    log: (m) => emptyJsonLogs.push(m),
+    setExitCode: () => {},
+  });
+  assert.deepEqual(JSON.parse(emptyJsonLogs.join("\n")), []);
+});

@@ -27,6 +27,7 @@ Options:
   --md                 GitHub/Discord-ready Markdown audit report
   --sarif              SARIF 2.1.0 JSON for GitHub Code Scanning
   --html <path>        Write a standalone dark HTML audit report ('-' for stdout)
+  --only-risky         Show only CAUTION and HIGH RISK tokens (score >= 25)
   --webhook <url>      POST alert to Discord or JSON webhook when score >= --fail-on
   --fail-on <n>        Exit code 2 if any token scores >= n (default 60)
   --mcp                Start zero-key MCP stdio server for Claude / Cursor / Windsurf
@@ -157,7 +158,7 @@ export async function run(argv, {
   mcpStarter = startMcpServer,
   stdin = process.stdin,
 } = {}) {
-  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "sarif", "mcp", "help", "version", "stdin"] });
+  const args = parseArgs(argv, { booleans: ["list-chains", "json", "csv", "md", "sarif", "mcp", "help", "version", "stdin", "only-risky"] });
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
   if (args.version) {
@@ -219,7 +220,8 @@ export async function run(argv, {
     const result = assess(data);
     return { data, record: formatRecord(data, result) };
   });
-  const records = results.map((x) => x.record);
+  const filteredResults = args["only-risky"] ? results.filter((x) => x.record.score >= 25) : results;
+  const records = filteredResults.map((x) => x.record);
 
   if (args.html) {
     const html = toHtml(records, { title: "Multi-Chain Token Security Report" });
@@ -232,7 +234,8 @@ export async function run(argv, {
   }
 
   if (args.json) {
-    log(JSON.stringify(records.length === 1 ? records[0] : records, null, 2));
+    const single = addresses.length === 1 && records.length === 1 && !args["only-risky"];
+    log(JSON.stringify(single ? records[0] : records, null, 2));
   } else if (args.csv) {
     log(toCsv(records));
   } else if (args.md) {
@@ -240,7 +243,10 @@ export async function run(argv, {
   } else if (args.sarif) {
     log(JSON.stringify(toSarif(records, { toolVersion: pkg.version }), null, 2));
   } else if (args.html !== true && args.html !== "-") {
-    for (const { data, record } of results) {
+    if (args["only-risky"] && !filteredResults.length) {
+      log(c.green("No risky tokens found (score >= 25)."));
+    }
+    for (const { data, record } of filteredResults) {
       const colour = record.score >= 60 ? c.red : record.score >= 25 ? c.yellow : c.green;
       log(`\n${c.bold(`${record.name} (${record.symbol})`)}  ${c.dim(record.address)}  ${c.cyan(`[${record.chainName}]`)}`);
       if (data.pair) {
